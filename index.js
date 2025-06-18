@@ -1,18 +1,16 @@
-const express = require('express')
-const cors = require('cors')
-const app = express()
-const port = process.env.PORT || 3000
-const { MongoClient, ServerApiVersion } = require('mongodb');
-require('dotenv').config()
+const express = require('express');
+const cors = require('cors');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+require('dotenv').config();
 
-app.use(cors())
-app.use(express.json())
+const app = express();
+const port = process.env.PORT || 3000;
 
-
+app.use(cors());
+app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.wgbv3s7.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
-// Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -21,45 +19,86 @@ const client = new MongoClient(uri, {
   }
 });
 
+let volsCollection;
+let volunteerRequestCollection;
+
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
+    const db = client.db("myeleventhassignment");
 
-    const volsCollection = client.db("myeleventhassignment").collection("volunteers")
+    volsCollection = db.collection("volunteers");
+    volunteerRequestCollection = db.collection("volunteerRequests");
 
-    // vols api
+    console.log("MongoDB connected.");
+
+   
     app.get("/vols", async (req, res) => {
-        const cursor = volsCollection.find();
-        const result = await cursor.toArray();
-        res.send(result);
-    })
+      const result = await volsCollection.find().toArray();
+      res.send(result);
+    });
 
     app.get("/volsNeedPost", async (req, res) => {
       const result = await volsCollection
         .find()
-        .sort({ deadline: 1 }) 
+        .sort({ deadline: 1 })
         .limit(6)
         .toArray();
       res.send(result);
     });
 
-    
-    await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } finally {
-    // Ensures that the client will close when you finish/error
-    // await client.close();
+    app.get("/vols/:id", async (req, res) => {
+      const id = req.params.id;
+      if (!ObjectId.isValid(id)) {
+        return res.status(400).send({ success: false, message: "Invalid ID format" });
+      }
+      const result = await volsCollection.findOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
+
+    app.post("/addVols", async (req, res) => {
+      const newAdd = req.body;
+      const result = await volsCollection.insertOne(newAdd);
+      res.send(result);
+    });
+
+
+    app.post("/volunteerRequest", async (req, res) => {
+  const request = req.body;
+
+  try {
+    const insertResult = await volunteerRequestCollection.insertOne(request);
+
+    const postId = request.postId;
+    const updateResult = await volsCollection.updateOne(
+      { _id: new ObjectId(postId) },
+      { $inc: { volunteers_needed: -1 } }
+    );
+
+    res.send({
+      success: true,
+      insertedId: insertResult.insertedId,
+      message: "Volunteer request submitted and post updated",
+      updateResult
+    });
+  } catch (error) {
+    console.error("Volunteer Request Error:", error);
+    res.status(500).send({ success: false, message: "Something went wrong" });
+  }
+});
+
+
+  } catch (err) {
+    console.error("DB connection error:", err);
   }
 }
+
 run().catch(console.dir);
 
-
-
 app.get('/', (req, res) => {
-  res.send('My Eleventh Assignment')
-})
+  res.send('My Eleventh Assignment Server is Running!');
+});
 
 app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`)
-})
+  console.log(`Server listening on port ${port}`);
+});
