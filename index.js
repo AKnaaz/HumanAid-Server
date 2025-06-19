@@ -87,6 +87,23 @@ async function run() {
   }
 });
 
+    
+app.get("/searchVols", async (req, res) => {
+  const search = req.query.title;
+
+  try {
+    const result = await volsCollection
+      .find({ title: { $regex: search, $options: "i" } }) 
+      .toArray();
+
+    res.send(result);
+  } catch (err) {
+    console.error("Search error:", err);
+    res.status(500).send({ success: false, message: "Search failed" });
+  }
+});
+
+
 
   } catch (err) {
     console.error("DB connection error:", err);
