@@ -164,6 +164,41 @@ app.delete("/myVolunteerRequests/:id", async (req, res) => {
   res.send(result);
 })
 
+app.put("/vols/:id", async (req, res) => {
+  const id = req.params.id;
+  const filter = { _id: new ObjectId(id) }
+  const options = { upsert: true };
+  const updatedPost = req.body;
+  const updatedDoc = {
+    $set: updatedPost
+  }
+
+  const result = await volsCollection.updateOne(filter, updatedDoc, options);
+
+  res.send(result);
+})
+
+app.get("/hasRequested", async (req, res) => {
+  const { email, postId } = req.query;
+
+  if (!email || !postId) {
+    return res.status(400).send({ success: false, message: "Missing email or postId" });
+  }
+
+  try {
+    const exists = await volunteerRequestCollection.findOne({
+      volunteer_email: email,
+      postId: postId,
+    });
+
+    res.send({ success: true, hasRequested: !!exists });
+  } catch (err) {
+    console.error("Check request error:", err);
+    res.status(500).send({ success: false, message: "Server error" });
+  }
+});
+
+
 
   } catch (err) {
     console.error("DB connection error:", err);
