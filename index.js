@@ -121,7 +121,9 @@ app.get("/myVols", async (req, res) => {
 
 app.delete("/myVols/:id", async (req, res) => {
   const id = req.params.id;
-  const query = 
+  const query = { _id: new ObjectId(id) }
+  const result = await volsCollection.deleteOne(query);
+  res.send(result)
 })
 
 
