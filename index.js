@@ -103,6 +103,86 @@ app.get("/searchVols", async (req, res) => {
   }
 });
 
+app.get("/myVols", async (req, res) => {
+  const email = req.query.email;
+
+  if (!email) {
+    return res.status(400).send({ success: false, message: "Email is required" });
+  }
+
+  try {
+    const result = await volsCollection.find({ organizer_email: email }).toArray();
+    res.send(result);
+  } catch (error) {
+    console.error("Fetch error:", error);
+    res.status(500).send({ success: false, message: "Server error" });
+  }
+});
+
+
+app.get("/myVolunteerRequests", async (req, res) => {
+  const email = req.query.email;
+
+  if (!email) {
+    return res.status(400).send({
+      success: false,
+      message: "Email is required",
+    });
+  }
+
+  try {
+    const result = await volunteerRequestCollection
+      .find({ volunteer_email: email })
+      .toArray();
+
+    res.send({
+      success: true,
+      count: result.length,
+      data: result,
+    });
+  } catch (error) {
+    console.error("Fetch error:", error);
+    res.status(500).send({
+      success: false,
+      message: "Server error while fetching volunteer requests",
+    });
+  }
+});
+
+
+app.delete("/myVolunteerRequests/:id", async (req, res) => {
+  const id = req.params.id;
+
+  if (!ObjectId.isValid(id)) {
+    return res.status(400).send({ success: false, message: "Invalid ID" });
+  }
+
+  try {
+    const request = await volunteerRequestCollection.findOne({ _id: new ObjectId(id) });
+
+    if (!request) {
+      return res.status(404).send({ success: false, message: "Request not found" });
+    }
+
+    const deleteResult = await volunteerRequestCollection.deleteOne({ _id: new ObjectId(id) });
+
+    const updateResult = await volsCollection.updateOne(
+      { _id: new ObjectId(request.postId) },
+      { $inc: { volunteers_needed: 1 } }
+    );
+
+    res.send({
+      success: true,
+      message: "Volunteer request deleted and count updated",
+      deletedCount: deleteResult.deletedCount,
+      updateResult
+    });
+
+  } catch (error) {
+    console.error("Delete error:", error);
+    res.status(500).send({ success: false, message: "Server error during deletion" });
+  }
+});
 
 
   } catch (err) {
