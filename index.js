@@ -85,10 +85,6 @@ async function run() {
       const id = req.params.id;
       const email = req.query.email;
 
-      if(email !== req.decoded.email) {
-        return res.status(403).send({message: 'forbiden access'})
-      }
-
       if (!ObjectId.isValid(id)) return res.status(400).send({ success: false, message: 'Invalid ID format' });
       const result = await volsCollection.findOne({ _id: new ObjectId(id) });
       res.send(result);
@@ -96,14 +92,21 @@ async function run() {
 
     app.post('/addVols', logger, verifyToken, async (req, res) => {
       const newAdd = req.body;
+      const email = req.decoded.email;
+
+       if(email !== newAdd.organizer_email) {
+        return res.status(403).send({message: 'forbiden access'})
+      }
+
       const result = await volsCollection.insertOne(newAdd);
       res.send(result);
     });
 
     app.post('/volunteerRequests', logger, verifyToken, async (req, res) => {
       const request = req.body;
+      const email = req.decoded.email;
 
-      if(email !== req.decoded.email) {
+      if(email !== request.volunteer_email) {
         return res.status(403).send({message: 'forbiden access'})
       }
 
@@ -136,10 +139,7 @@ async function run() {
 
     app.delete('/myVolunteerRequests/:id', logger, verifyToken, async (req, res) => {
       const id = req.params.id;
-
-      if(email !== req.decoded.email) {
-        return res.status(403).send({message: 'forbiden access'})
-      }
+      const email = req.decoded.email;
 
       const query = { _id: new ObjectId(id) };
       const result = await volunteerRequestCollection.deleteOne(query);
@@ -169,14 +169,20 @@ async function run() {
       res.send(result);
     });
 
-    app.delete('/myVols/:id', async (req, res) => {
+    app.delete('/myVols/:id', logger, verifyToken, async (req, res) => {
       const id = req.params.id;
+      const email = req.decoded.email;
+
+      if(email !== req.decoded.email) {
+        return res.status(403).send({message: 'forbiden access'})
+      }
+
       const query = { _id: new ObjectId(id) };
       const result = await volsCollection.deleteOne(query);
       res.send(result);
     });
 
-    app.put('/vols/:id', async (req, res) => {
+    app.put('/vols/:id', logger, verifyToken, async (req, res) => {
       const id = req.params.id;
       const filter = { _id: new ObjectId(id) };
       const options = { upsert: true };
@@ -184,6 +190,7 @@ async function run() {
       const result = await volsCollection.updateOne(filter, updatedDoc, options);
       res.send(result);
     });
+
 
     app.get('/hasRequested', async (req, res) => {
       const { email, postId } = req.query;
