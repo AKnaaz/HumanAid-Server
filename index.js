@@ -52,7 +52,7 @@ let volunteerRequestCollection;
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     const db = client.db('myeleventhassignment');
     volsCollection = db.collection('volunteers');
     volunteerRequestCollection = db.collection('volunteerRequests');
