@@ -9,7 +9,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors({
-  origin: ['http://localhost:5173', 'https://my-eleventh-assignment-client.vercel.app'],
+  origin: ['http://localhost:5173', 'https://my-eleventh-assignment-4302c.web.app/'],
   credentials: true
 }));
 app.use(express.json());
