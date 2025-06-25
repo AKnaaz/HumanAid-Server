@@ -9,7 +9,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors({
-  origin: ['http://localhost:5173', 'https://my-eleventh-assignment-4302c.web.app/'],
+  origin: ['http://localhost:5173', 'https://my-eleventh-assignment-4302c.web.app'],
   credentials: true
 }));
 app.use(express.json());
@@ -65,7 +65,8 @@ async function run() {
 
       res.cookie('token', token, {
         httpOnly: true,
-        secure: false
+                secure: process.env.NODE_ENV === 'production', 
+                sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
       })
 
       res.send({success: true})
