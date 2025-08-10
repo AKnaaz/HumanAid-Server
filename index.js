@@ -78,7 +78,7 @@ async function run() {
     });
 
     app.get('/volsNeedPost', async (req, res) => {
-      const result = await volsCollection.find().sort({ deadline: 1 }).limit(6).toArray();
+      const result = await volsCollection.find().sort({ deadline: 1 }).limit(8).toArray();
       res.send(result);
     });
 
